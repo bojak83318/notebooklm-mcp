@@ -337,6 +337,37 @@ export const Selectors = {
       '[role="menuitem"]:has-text("Downloaden")',
       '[role="menuitem"]:has-text("ダウンロード")',
     ],
+    /**
+     * Quiz generation entry and follow-up artifact selectors.
+     * These are aligned to the same Studio card layout used by Audio Overview.
+     */
+    quiz: {
+      triggerButton: [
+        '.create-artifact-button-container:has(mat-icon:text-is("quiz"))',
+        '[role="button"]:has(mat-icon:text-is("quiz"))',
+        '[role="button"][aria-label*="quiz" i]',
+        'create-artifact-button:has-text("Quiz")',
+        'button:has-text("Quiz")',
+      ],
+      artifactContainer: [
+        'artifact-library-item:has(.quiz-question)',
+        'artifact-library-item:has([class*="quiz"])',
+        '.artifact-library-container artifact-library-item:last-child',
+      ],
+      questionBlock: '.quiz-question, [class*="question-item"], [class*="quiz-item"]',
+      questionText: '.quiz-question-text, [class*="question-text"], h3, .question',
+      answerOptions: '.quiz-answer-option, [class*="answer-option"], [role="radio"]',
+      correctAnswer: '.quiz-correct-answer, [aria-checked="true"], [class*="correct"]',
+      answerText: '.quiz-answer-text, [class*="answer-text"]',
+      moreMenuButton: [
+        'artifact-library-item button:has(mat-icon:text-is("more_vert"))',
+        'artifact-library-item button[aria-label*="more" i]',
+      ],
+      copyMenuItem: [
+        '[role="menuitem"]:has(mat-icon:text-is("content_copy"))',
+        '[role="menuitem"]:has-text("Copy")',
+      ],
+    },
   },
 
   notebooks: {
