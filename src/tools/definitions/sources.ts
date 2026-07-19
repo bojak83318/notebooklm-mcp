@@ -212,9 +212,147 @@ export const downloadAudioTool: Tool = {
   },
 };
 
+export const generateQuizTool: Tool = {
+  name: "generate_quiz",
+  description:
+    "Trigger quiz generation for a notebook in the Studio panel.\n\n" +
+    "**Async by default** — returns immediately with one of:\n" +
+    "  • `status: \"started\"` — generation just kicked off\n" +
+    "  • `status: \"in_progress\"` — generation was already running\n" +
+    "  • `status: \"ready\"` (with `alreadyExisted: true`) — a quiz " +
+    "already existed; nothing was triggered\n\n" +
+    "Generation typically takes 30–120 seconds. **Workflow:**\n" +
+    "  1. `generate_quiz` → returns immediately\n" +
+    "  2. Poll `get_quiz_status` every ~10 s\n" +
+    "  3. When status is `ready`, call `extract_quiz` or `download_quiz`\n\n" +
+    "Pass `wait_for_completion: true` for synchronous behaviour " +
+    "(blocks for up to `timeout_ms`).",
+  inputSchema: {
+    type: "object",
+    properties: {
+      wait_for_completion: {
+        type: "boolean",
+        description:
+          "If true, block until the quiz artifact is ready (up to `timeout_ms`). " +
+          "Default false — return immediately and let the caller poll.",
+      },
+      timeout_ms: {
+        type: "number",
+        description:
+          "Only relevant when `wait_for_completion=true`. Maximum wait for " +
+          "the quiz artifact to appear. Default 120 000 (2 min).",
+      },
+      show_browser: {
+        type: "boolean",
+        description: "Show the browser window for debugging. Default: false.",
+      },
+      ...sharedNotebookTargeting,
+    },
+  },
+  annotations: {
+    title: "Generate Quiz",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+};
+
+export const getQuizStatusTool: Tool = {
+  name: "get_quiz_status",
+  description:
+    "Non-blocking probe for the current quiz generation state of a notebook.\n\n" +
+    "Returned `status` values:\n" +
+    "  • `ready` — quiz is generated and ready to extract\n" +
+    "  • `in_progress` — generation is currently running\n" +
+    "  • `not_started` — no quiz exists yet for this notebook\n\n" +
+    "Safe to poll every ~10 s while waiting for `generate_quiz` to finish. " +
+    "When status flips to `ready`, call `extract_quiz` or `download_quiz`.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      show_browser: {
+        type: "boolean",
+        description: "Show the browser window for debugging. Default: false.",
+      },
+      ...sharedNotebookTargeting,
+    },
+  },
+  annotations: {
+    title: "Get Quiz status",
+    readOnlyHint: true,
+    openWorldHint: true,
+  },
+};
+
+export const extractQuizTool: Tool = {
+  name: "extract_quiz",
+  description:
+    "Extract quiz questions, answer options, and correct answers from the " +
+    "completed quiz artifact DOM.\n\n" +
+    "Returns a structured `questions` array with each question's text, " +
+    "options list, and (when detectable) the correct answer.\n\n" +
+    "**Pre-condition:** `get_quiz_status` must report `status: \"ready\"`. " +
+    "Calling this before generation completes returns an empty list.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      show_browser: {
+        type: "boolean",
+        description: "Show the browser window for debugging. Default: false.",
+      },
+      ...sharedNotebookTargeting,
+    },
+  },
+  annotations: {
+    title: "Extract Quiz questions",
+    readOnlyHint: true,
+    openWorldHint: true,
+  },
+};
+
+export const downloadQuizTool: Tool = {
+  name: "download_quiz",
+  description:
+    "Save the completed quiz content to disk as a `.txt` file. " +
+    "**Pre-condition:** `get_quiz_status` must report `status: \"ready\"`. " +
+    "Calling this before generation completes returns an error message.\n\n" +
+    "The file lands in `destination_dir` with a sanitised filename. " +
+    "The full saved path is returned in `result.filePath`. Content is also " +
+    "returned inline as `result.content` for immediate use.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      destination_dir: {
+        type: "string",
+        description:
+          "Absolute directory path where the file is saved (created if " +
+          "missing). Example: `/tmp/quiz`.",
+      },
+      show_browser: {
+        type: "boolean",
+        description: "Show the browser window for debugging. Default: false.",
+      },
+      ...sharedNotebookTargeting,
+    },
+  },
+  required: ["destination_dir"],
+  annotations: {
+    title: "Download Quiz",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+};
+
 export const sourceTools: Tool[] = [
   addSourceTool,
   generateAudioTool,
   getAudioStatusTool,
   downloadAudioTool,
+  generateQuizTool,
+  getQuizStatusTool,
+  extractQuizTool,
+  downloadQuizTool,
 ];

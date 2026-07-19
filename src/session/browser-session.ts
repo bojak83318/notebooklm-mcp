@@ -37,6 +37,16 @@ import {
   type AudioGenerationResult,
   type DownloadAudioResult,
 } from "../notebooklm/audio.js";
+import {
+  generateQuiz as generateQuizOnPage,
+  getQuizStatusOnPage,
+  extractQuizQuestions as extractQuizOnPage,
+  downloadQuiz as downloadQuizOnPage,
+  type GenerateQuizOptions,
+  type QuizGenerationResult,
+  type QuizExtractionResult,
+  type DownloadQuizResult,
+} from "../notebooklm/quiz.js";
 import { CONFIG } from "../config.js";
 import { log } from "../utils/logger.js";
 import type { SessionInfo, ProgressCallback } from "../types.js";
@@ -521,6 +531,46 @@ export class BrowserSession {
       await this.init();
     }
     return await downloadAudioOnPage(this.page!, destinationDir);
+  }
+
+  /**
+   * Generate a quiz for the active notebook.
+   */
+  async generateQuiz(options: GenerateQuizOptions = {}): Promise<QuizGenerationResult> {
+    if (!this.initialized || !this.page || this.isPageClosedSafe()) {
+      await this.init();
+    }
+    return await generateQuizOnPage(this.page!, options);
+  }
+
+  /**
+   * Non-blocking probe for the current quiz generation state.
+   */
+  async getQuizStatus(): Promise<QuizGenerationResult> {
+    if (!this.initialized || !this.page || this.isPageClosedSafe()) {
+      await this.init();
+    }
+    return await getQuizStatusOnPage(this.page!);
+  }
+
+  /**
+   * Extract quiz questions and answers from the DOM.
+   */
+  async extractQuizQuestions(): Promise<QuizExtractionResult> {
+    if (!this.initialized || !this.page || this.isPageClosedSafe()) {
+      await this.init();
+    }
+    return await extractQuizOnPage(this.page!);
+  }
+
+  /**
+   * Download quiz content to disk.
+   */
+  async downloadQuiz(destinationDir: string): Promise<DownloadQuizResult> {
+    if (!this.initialized || !this.page || this.isPageClosedSafe()) {
+      await this.init();
+    }
+    return await downloadQuizOnPage(this.page!, destinationDir);
   }
 
   /**

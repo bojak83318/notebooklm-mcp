@@ -15,6 +15,7 @@ import type {
 } from "../library/types.js";
 import type { AddSourceResult } from "../notebooklm/sources.js";
 import type { AudioGenerationResult, DownloadAudioResult } from "../notebooklm/audio.js";
+import type { QuizGenerationResult, QuizExtractionResult, DownloadQuizResult } from "../notebooklm/quiz.js";
 import { CONFIG, applyBrowserOptions, type BrowserOptions } from "../config.js";
 import { log } from "../utils/logger.js";
 import type { AskQuestionResult, ToolResult, ProgressCallback } from "../types.js";
@@ -1103,6 +1104,148 @@ export class ToolHandlers {
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       log.error(`❌ [TOOL] download_audio failed: ${msg}`);
+      return { success: false, error: msg };
+    } finally {
+      Object.assign(CONFIG, originalConfig);
+    }
+  }
+
+  /**
+   * Handle generate_quiz tool.
+   */
+  async handleGenerateQuiz(args: {
+    wait_for_completion?: boolean;
+    timeout_ms?: number;
+    session_id?: string;
+    notebook_id?: string;
+    notebook_url?: string;
+    show_browser?: boolean;
+  }): Promise<ToolResult<{ result: QuizGenerationResult }>> {
+    log.info(`🔧 [TOOL] generate_quiz called`);
+    const originalConfig = { ...CONFIG };
+    if (args.show_browser !== undefined) {
+      Object.assign(CONFIG, applyBrowserOptions(undefined, args.show_browser));
+    }
+    const overrideHeadless = args.show_browser === undefined ? undefined : args.show_browser;
+    try {
+      const url = await this.resolveNotebookUrl(args.notebook_id, args.notebook_url);
+      const session = await this.sessionManager.getOrCreateSession(
+        args.session_id,
+        url,
+        overrideHeadless
+      );
+      const result = await session.generateQuiz({
+        waitForCompletion: args.wait_for_completion ?? false,
+        timeoutMs: args.timeout_ms,
+      });
+      const ok =
+        result.status === "ready" ||
+        result.status === "started" ||
+        result.status === "in_progress";
+      return { success: ok, data: { result } };
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      log.error(`❌ [TOOL] generate_quiz failed: ${msg}`);
+      return { success: false, error: msg };
+    } finally {
+      Object.assign(CONFIG, originalConfig);
+    }
+  }
+
+  /**
+   * Handle get_quiz_status tool — non-blocking poll for quiz state.
+   */
+  async handleGetQuizStatus(args: {
+    session_id?: string;
+    notebook_id?: string;
+    notebook_url?: string;
+    show_browser?: boolean;
+  }): Promise<ToolResult<{ result: QuizGenerationResult }>> {
+    log.info(`🔧 [TOOL] get_quiz_status called`);
+    const originalConfig = { ...CONFIG };
+    if (args.show_browser !== undefined) {
+      Object.assign(CONFIG, applyBrowserOptions(undefined, args.show_browser));
+    }
+    const overrideHeadless = args.show_browser === undefined ? undefined : args.show_browser;
+    try {
+      const url = await this.resolveNotebookUrl(args.notebook_id, args.notebook_url);
+      const session = await this.sessionManager.getOrCreateSession(
+        args.session_id,
+        url,
+        overrideHeadless
+      );
+      const result = await session.getQuizStatus();
+      return { success: true, data: { result } };
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      log.error(`❌ [TOOL] get_quiz_status failed: ${msg}`);
+      return { success: false, error: msg };
+    } finally {
+      Object.assign(CONFIG, originalConfig);
+    }
+  }
+
+  /**
+   * Handle extract_quiz tool — scrape questions from DOM.
+   */
+  async handleExtractQuiz(args: {
+    session_id?: string;
+    notebook_id?: string;
+    notebook_url?: string;
+    show_browser?: boolean;
+  }): Promise<ToolResult<{ result: QuizExtractionResult }>> {
+    log.info(`🔧 [TOOL] extract_quiz called`);
+    const originalConfig = { ...CONFIG };
+    if (args.show_browser !== undefined) {
+      Object.assign(CONFIG, applyBrowserOptions(undefined, args.show_browser));
+    }
+    const overrideHeadless = args.show_browser === undefined ? undefined : args.show_browser;
+    try {
+      const url = await this.resolveNotebookUrl(args.notebook_id, args.notebook_url);
+      const session = await this.sessionManager.getOrCreateSession(
+        args.session_id,
+        url,
+        overrideHeadless
+      );
+      const result = await session.extractQuizQuestions();
+      return { success: true, data: { result } };
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      log.error(`❌ [TOOL] extract_quiz failed: ${msg}`);
+      return { success: false, error: msg };
+    } finally {
+      Object.assign(CONFIG, originalConfig);
+    }
+  }
+
+  /**
+   * Handle download_quiz tool.
+   */
+  async handleDownloadQuiz(args: {
+    destination_dir: string;
+    session_id?: string;
+    notebook_id?: string;
+    notebook_url?: string;
+    show_browser?: boolean;
+  }): Promise<ToolResult<{ result: DownloadQuizResult }>> {
+    log.info(`🔧 [TOOL] download_quiz called`);
+    const originalConfig = { ...CONFIG };
+    if (args.show_browser !== undefined) {
+      Object.assign(CONFIG, applyBrowserOptions(undefined, args.show_browser));
+    }
+    const overrideHeadless = args.show_browser === undefined ? undefined : args.show_browser;
+    try {
+      const url = await this.resolveNotebookUrl(args.notebook_id, args.notebook_url);
+      const session = await this.sessionManager.getOrCreateSession(
+        args.session_id,
+        url,
+        overrideHeadless
+      );
+      const result = await session.downloadQuiz(args.destination_dir);
+      return { success: result.success, data: { result } };
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      log.error(`❌ [TOOL] download_quiz failed: ${msg}`);
       return { success: false, error: msg };
     } finally {
       Object.assign(CONFIG, originalConfig);
